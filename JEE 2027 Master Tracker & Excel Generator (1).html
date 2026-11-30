@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JEE Main + Advanced 2027 Master Tracker & Excel Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- SheetJS for generating real multi-tab .xlsx Excel files with live formulas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            950: '#090d16'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Spreadsheet Feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .sheet-checkbox {
+            appearance: none;
+            width: 1.2rem;
+            height: 1.2rem;
+            border: 2px solid #475569;
+            border-radius: 0.25rem;
+            background-color: #1e293b;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.15s ease-in-out;
+        }
+        .sheet-checkbox:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .sheet-checkbox:checked::after {
+            content: '✔';
+            font-size: 0.75rem;
+            color: #ffffff;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+        }
+        .sheet-table th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col">
+
+    <!-- Top Navigation & Action Bar -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Brand & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-table-cells text-white text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent">
+                            JEE 2027 Master Sheet & Tracker
+                        </h1>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-full">
+                            PW 1:30–8:00 PM Batch
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Start Date: <span class="text-slate-200 font-medium">Sat, Nov 7, 2026</span> • Target: <span class="text-emerald-400 font-medium">JEE Main (Jan/Apr '27) & Adv (May '27)</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Live Countdown & Excel Export Buttons -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="hidden xl:flex items-center gap-3 bg-slate-800/80 border border-slate-700/70 rounded-xl px-3.5 py-1.5 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span class="text-slate-400">Main S1:</span>
+                        <span id="countdown-main1" class="font-mono font-bold text-white">76d</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                        <span class="text-slate-400">Main S2:</span>
+                        <span id="countdown-main2" class="font-mono font-bold text-white">149d</span>
+                    </div>
+                    <span class="text-slate-600">|</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="text-slate-400">Advanced:</span>
+                        <span id="countdown-adv" class="font-mono font-bold text-white">197d</span>
+                    </div>
+                </div>
+
+                <button onclick="openFormulaModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-code text-indigo-400"></i>
+                    <span class="hidden sm:inline">Formulas Guide</span>
+                </button>
+
+                <button onclick="resetToDefault()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-700/50 text-slate-300 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition" title="Reset all progress">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+
+                <button onclick="exportFullExcelWorkbook()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition transform active:scale-95">
+                    <i class="fa-solid fa-file-excel text-base"></i>
+                    <span>Download Working .XLSX (Excel / Sheets)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Excel-Style Tab Bar -->
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto border-t border-slate-800/80 pt-1 bg-slate-900/50">
+            <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-500 bg-slate-800/90 text-white flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-chart-pie text-indigo-400"></i> 1. Executive Dashboard
+            </button>
+            <button onclick="switchTab('syllabus')" id="tab-btn-syllabus" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-list-check text-emerald-400"></i> 2. Complete PCM Tracker (91 Ch)
+            </button>
+            <button onclick="switchTab('highweight')" id="tab-btn-highweight" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-fire text-amber-400"></i> 3. High-Weightage 80/20 Priority
+            </button>
+            <button onclick="switchTab('schedule')" id="tab-btn-schedule" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-clock text-purple-400"></i> 4. PW Schedule & Daily To-Do
+            </button>
+            <button onclick="switchTab('calendar')" id="tab-btn-calendar" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-calendar-days text-cyan-400"></i> 5. 28-Week Roadmap & Revision
+            </button>
+            <button onclick="switchTab('mocks')" id="tab-btn-mocks" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-bullseye text-rose-400"></i> 6. Mock Tests & Mistake Log
+            </button>
+        </div>
+    </header>
+
+    <!-- Formula Bar Simulation (Authentic Excel/Sheets Feel) -->
+    <div class="bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-1.5 text-xs font-mono flex items-center gap-3 text-slate-400">
+        <span id="active-cell-ref" class="px-2 py-0.5 bg-slate-800 rounded text-indigo-300 font-bold border border-slate-700">FX: DASH!B4</span>
+        <span class="text-slate-600 italic">fx</span>
+        <span id="active-formula-bar" class="text-emerald-400 truncate">=ROUND((COUNTIF(Syllabus!E2:J92, TRUE) / (91*6))*100, 1)&"%"  // Auto-saved in browser & ready for .XLSX export</span>
+    </div>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: EXECUTIVE DASHBOARD                 -->
+        <!-- ========================================== -->
+        <section id="tab-dashboard" class="space-y-6">
+            <!-- Top KPI Summary Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Overall Syllabus Progress -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg relative overflow-hidden">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Overall JEE Readiness</p>
+                            <h2 id="kpi-overall-pct" class="text-3xl font-extrabold text-white mt-1 font-mono">0.0%</h2>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                            <i class="fa-solid fa-gauge-high text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full mt-4 overflow-hidden">
+                        <div id="kpi-overall-bar" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="kpi-overall-sub" class="text-xs text-slate-400 mt-2">0 of 546 total milestones checked</p>
+                </div>
+
+                <!-- Tier-1 High Weightage Progress -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-amber-400/90">Tier-1 High-Weightage</p>
+                            <h2 id="kpi-tier1-pct" class="text-3xl font-extrabold text-white mt-1 font-mono">0.0%</h2>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                            <i class="fa-solid fa-fire text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2.5 rounded-full mt-4 overflow-hidden">
+                        <div id="kpi-tier1-bar" class="bg-gradient-to-r from-amber-500 to-orange-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="kpi-tier1-sub" class="text-xs text-slate-400 mt-2">Covers ~68% of JEE Main Marks</p>
+                </div>
+
+                <!-- PYQ & Lecture Completion -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400/90">PW Lectures & PYQs</p>
+                            <h2 id="kpi-pyq-count" class="text-3xl font-extrabold text-white mt-1 font-mono">0 / 91</h2>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                            <i class="fa-solid fa-book-open-reader text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-400 mt-4 pt-1 border-t border-slate-800">
+                        <span>PW Lectures Done: <strong id="kpi-lec-done" class="text-white font-mono">0</strong>/91</span>
+                        <span>Adv PYQs: <strong id="kpi-adv-done" class="text-emerald-400 font-mono">0</strong>/91</span>
+                    </div>
+                </div>
+
+                <!-- Mock Test Score Analytics -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-rose-400/90">Latest Mock Score</p>
+                            <h2 id="kpi-mock-score" class="text-3xl font-extrabold text-white mt-1 font-mono">142 / 300</h2>
+                        </div>
+                        <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                            <i class="fa-solid fa-chart-line text-lg"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-400 mt-4 pt-1 border-t border-slate-800">
+                        <span>Target Jan '27: <strong class="text-emerald-400 font-mono">185+ (99%ile)</strong></span>
+                        <span id="kpi-mock-avg">Avg: 126</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject-Wise Breakdown & PW Daily Strategy Banner -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left 2 Columns: Subject & Class Progress Bars -->
+                <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-layer-group text-indigo-400"></i>
+                                Automated Subject & Class Progress Matrix
+                            </h3>
+                            <p class="text-xs text-slate-400">Live calculation from your 91-chapter PCM checklist (Class 11 vs Class 12)</p>
+                        </div>
+                        <button onclick="switchTab('syllabus')" class="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1">
+                            Update Chapters <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- Physics Card -->
+                    <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/60 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                                <span class="font-bold text-sm text-white">PHYSICS (30 Chapters)</span>
+                                <span id="phys-class-split" class="text-xs text-slate-400 font-mono">(11th: 0% | 12th: 0%)</span>
+                            </div>
+                            <span id="phys-pct-label" class="font-mono font-bold text-blue-400 text-sm">0.0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5">
+                            <div id="phys-bar" class="bg-gradient-to-r from-blue-600 to-cyan-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px] text-slate-400 pt-1">
+                            <div>PW Lec: <strong id="phys-m0" class="text-slate-200 font-mono">0/30</strong></div>
+                            <div>Notes: <strong id="phys-m1" class="text-slate-200 font-mono">0/30</strong></div>
+                            <div>DPP: <strong id="phys-m2" class="text-slate-200 font-mono">0/30</strong></div>
+                            <div>Main PYQ: <strong id="phys-m3" class="text-slate-200 font-mono">0/30</strong></div>
+                            <div>Adv PYQ: <strong id="phys-m4" class="text-slate-200 font-mono">0/30</strong></div>
+                            <div>Short Notes: <strong id="phys-m5" class="text-slate-200 font-mono">0/30</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Chemistry Card -->
+                    <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/60 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                                <span class="font-bold text-sm text-white">CHEMISTRY (32 Chapters — Physical, Organic, Inorganic)</span>
+                                <span id="chem-class-split" class="text-xs text-slate-400 font-mono">(11th: 0% | 12th: 0%)</span>
+                            </div>
+                            <span id="chem-pct-label" class="font-mono font-bold text-emerald-400 text-sm">0.0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5">
+                            <div id="chem-bar" class="bg-gradient-to-r from-emerald-600 to-teal-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px] text-slate-400 pt-1">
+                            <div>PW Lec: <strong id="chem-m0" class="text-slate-200 font-mono">0/32</strong></div>
+                            <div>Notes: <strong id="chem-m1" class="text-slate-200 font-mono">0/32</strong></div>
+                            <div>DPP: <strong id="chem-m2" class="text-slate-200 font-mono">0/32</strong></div>
+                            <div>Main PYQ: <strong id="chem-m3" class="text-slate-200 font-mono">0/32</strong></div>
+                            <div>Adv PYQ: <strong id="chem-m4" class="text-slate-200 font-mono">0/32</strong></div>
+                            <div>Short Notes: <strong id="chem-m5" class="text-slate-200 font-mono">0/32</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Mathematics Card -->
+                    <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700/60 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                <span class="font-bold text-sm text-white">MATHEMATICS (29 Chapters)</span>
+                                <span id="math-class-split" class="text-xs text-slate-400 font-mono">(11th: 0% | 12th: 0%)</span>
+                            </div>
+                            <span id="math-pct-label" class="font-mono font-bold text-amber-400 text-sm">0.0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5">
+                            <div id="math-bar" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px] text-slate-400 pt-1">
+                            <div>PW Lec: <strong id="math-m0" class="text-slate-200 font-mono">0/29</strong></div>
+                            <div>Notes: <strong id="math-m1" class="text-slate-200 font-mono">0/29</strong></div>
+                            <div>DPP: <strong id="math-m2" class="text-slate-200 font-mono">0/29</strong></div>
+                            <div>Main PYQ: <strong id="math-m3" class="text-slate-200 font-mono">0/29</strong></div>
+                            <div>Adv PYQ: <strong id="math-m4" class="text-slate-200 font-mono">0/29</strong></div>
+                            <div>Short Notes: <strong id="math-m5" class="text-slate-200 font-mono">0/29</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Beginner Rescue Plan & Daily PW Architecture -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-lg flex flex-col justify-between space-y-4">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Nov 7, 2026 Strategy</span>
+                                <h3 class="text-base font-bold text-white mt-1">Beginner → 99%ile Gameplan</h3>
+                            </div>
+                            <i class="fa-solid fa-compass text-2xl text-purple-400"></i>
+                        </div>
+
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Starting at a beginner level on <strong class="text-white">Nov 7, 2026</strong> with a fixed <strong class="text-amber-400">6.5-hour PW Coaching block (1:30 PM – 8:00 PM)</strong> means your <strong class="text-emerald-400">7:00 AM – 12:30 PM Morning Slot (5 hrs)</strong> and <strong class="text-indigo-400">9:00 PM – 11:15 PM Night Slot (2.25 hrs)</strong> are your rank-makers.
+                        </p>
+
+                        <div class="space-y-2.5 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-800/70 border-l-4 border-amber-500">
+                                <div class="font-bold text-white">Phase 1: Nov 7 – Dec 31, 2026 (55 Days)</div>
+                                <div class="text-slate-400 mt-0.5">Master the <strong class="text-amber-300">36 Tier-1 High-Weightage Chapters</strong> first (Modern Physics, Current Elec, Coordination, GOC, Vector/3D, Calculus Core) alongside live PW classes.</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-800/70 border-l-4 border-indigo-500">
+                                <div class="font-bold text-white">Phase 2: Jan 1 – Jan 24, 2027 (JEE Main S1)</div>
+                                <div class="text-slate-400 mt-0.5">Full-syllabus PYQ Sprint (2022–2026 papers) + 12 Full Mock Tests to lock in 160–185+ marks in January attempt.</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-800/70 border-l-4 border-emerald-500">
+                                <div class="font-bold text-white">Phase 3: Feb – May 23, 2027 (Main S2 + Adv)</div>
+                                <div class="text-slate-400 mt-0.5">Finish remaining Tier-2/3 chapters, multi-concept JEE Advanced archives, and weekly 6-hour Paper 1 + Paper 2 stamina tests.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+                        <button onclick="switchTab('schedule')" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-clock"></i> View Your Hour-by-Hour PW Timetable
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: COMPLETE PCM SYLLABUS TRACKER       -->
+        <!-- ========================================== -->
+        <section id="tab-syllabus" class="hidden space-y-4">
+            <!-- Filter & Search Controls -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filter-subject" onchange="renderSyllabusTable()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="ALL">All Subjects (91 Chapters)</option>
+                        <option value="Physics">Physics (30 Chapters)</option>
+                        <option value="Chemistry">Chemistry (32 Chapters)</option>
+                        <option value="Maths">Mathematics (29 Chapters)</option>
+                    </select>
+
+                    <select id="filter-class" onchange="renderSyllabusTable()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="ALL">Class 11 & 12</option>
+                        <option value="11th">Class 11 Only</option>
+                        <option value="12th">Class 12 Only</option>
+                    </select>
+
+                    <select id="filter-priority" onchange="renderSyllabusTable()" class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-indigo-500">
+                        <option value="ALL">All Weightage Tiers</option>
+                        <option value="Tier 1">🔥 Tier 1 (High Weightage)</option>
+                        <option value="Tier 2">⚡ Tier 2 (Medium Weightage)</option>
+                        <option value="Tier 3">📌 Tier 3 (Low/Scoring)</option>
+                    </select>
+
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-2.5"></i>
+                        <input type="text" id="search-chapter" oninput="renderSyllabusTable()" placeholder="Search chapter or topic..." class="bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-xl pl-8 pr-3 py-2 w-48 sm:w-64 focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 text-xs">
+                    <span id="filtered-count-badge" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-mono">Showing 91 chapters</span>
+                    <button onclick="markTier1LecturesDone()" class="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium transition">
+                        Demo: Check Sample Progress
+                    </button>
+                </div>
+            </div>
+
+            <!-- Spreadsheet Table Container -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                <div class="overflow-x-auto max-h-[650px]">
+                    <table class="w-full text-left border-collapse sheet-table">
+                        <thead>
+                            <tr class="bg-slate-800/95 text-slate-300 text-[11px] font-mono uppercase tracking-wider border-b border-slate-700">
+                                <th class="py-3 px-3 w-12 text-center">#</th>
+                                <th class="py-3 px-3">Subject</th>
+                                <th class="py-3 px-2 text-center">Class</th>
+                                <th class="py-3 px-3 min-w-[220px]">Chapter Name</th>
+                                <th class="py-3 px-3 text-center">Priority</th>
+                                <th class="py-3 px-2 text-center" title="Expected Questions in JEE Main + Adv">Qs (M/A)</th>
+                                <th class="py-3 px-2 text-center bg-indigo-950/40">PW Lec</th>
+                                <th class="py-3 px-2 text-center bg-indigo-950/40">Notes</th>
+                                <th class="py-3 px-2 text-center bg-indigo-950/40">DPP/Mod</th>
+                                <th class="py-3 px-2 text-center bg-emerald-950/40">Main PYQ</th>
+                                <th class="py-3 px-2 text-center bg-emerald-950/40">Adv PYQ</th>
+                                <th class="py-3 px-2 text-center bg-amber-950/40">Short Notes</th>
+                                <th class="py-3 px-3 text-center">Confidence</th>
+                                <th class="py-3 px-3 min-w-[140px]">Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody id="syllabus-tbody" class="divide-y divide-slate-800/70 text-xs">
+                            <!-- Populated dynamically by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: HIGH-WEIGHTAGE 80/20 PRIORITY       -->
+        <!-- ========================================== -->
+        <section id="tab-highweight" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                <div class="space-y-1 max-w-3xl">
+                    <span class="px-2.5 py-0.5 text-[11px] font-mono uppercase font-bold bg-amber-500/20 text-amber-300 rounded-full">
+                        80/20 Pareto Principle for Beginners
+                    </span>
+                    <h2 class="text-lg font-bold text-white">Top 36 Tier-1 High-Weightage Chapters (180+ Marks Guarantee)</h2>
+                    <p class="text-xs text-slate-300">
+                        Since you are starting on <strong class="text-white">November 7, 2026</strong>, trying to do all 91 chapters equally at once leads to burnout. These <strong class="text-amber-300">36 Tier-1 chapters (~39% of syllabus)</strong> account for <strong class="text-emerald-400">65%–70% of questions in JEE Main & Advanced</strong>. Complete these first during your morning 7:00 AM–12:30 PM self-study slot!
+                    </p>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-3 text-center">
+                    <div class="text-xs text-slate-400">Tier-1 Mastery</div>
+                    <div id="hw-banner-pct" class="text-2xl font-mono font-extrabold text-amber-400">0.0%</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" id="highweight-grid">
+                <!-- Physics, Chemistry, Maths Tier-1 Lists populated by JS -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: PW SCHEDULE (1:30–8:00 PM) & TO-DO  -->
+        <!-- ========================================== -->
+        <section id="tab-schedule" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left 7 Cols: Realistic Daily Schedule around PW 1:30 PM - 8:00 PM -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-clock text-purple-400"></i>
+                                Realistic Daily Routine Around PW Coaching (1:30 PM – 8:00 PM)
+                            </h3>
+                            <p class="text-xs text-slate-400">7.5 Hours Self-Study + 6.5 Hours PW Classes + 7.5 Hours Sleep (Zero Burnout)</p>
+                        </div>
+                        <span id="routine-completion-badge" class="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-300 border border-purple-500/30 text-xs font-mono font-bold">
+                            0/11 Blocks Done Today
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5" id="daily-routine-list">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Daily Actionable To-Do List & Lecture Backlog Tracker -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Daily To-Do List Card -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-Square-check text-emerald-400"></i>
+                                    Daily Target To-Do List (Nov 7, 2026+)
+                                </h3>
+                                <p class="text-xs text-slate-400">Pick 3 non-negotiable self-study goals before PW class starts</p>
+                            </div>
+                            <span id="todo-pct-badge" class="font-mono text-xs font-bold text-emerald-400">0%</span>
+                        </div>
+
+                        <!-- Add Task Input -->
+                        <div class="flex gap-2">
+                            <input type="text" id="new-todo-input" placeholder="Add task (e.g. Solve 25 PYQs of Current Electricity)..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500">
+                            <select id="new-todo-tag" class="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200">
+                                <option value="Physics">Physics</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="Maths">Maths</option>
+                                <option value="PW DPP">PW DPP</option>
+                                <option value="Revision">Revision</option>
+                            </select>
+                            <button onclick="addTodoItem()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
+
+                        <div id="todo-list-container" class="space-y-2 max-h-[290px] overflow-y-auto pr-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- PW Lecture & DPP Backlog Tracker -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-video text-amber-400"></i>
+                                Golden Rule for PW (1:30 PM – 8:00 PM) Students
+                            </h3>
+                        </div>
+                        <ul class="text-xs text-slate-300 space-y-2 list-disc list-inside">
+                            <li><strong class="text-white">Never miss Live Class (1:30–8:00 PM)</strong> to clear old backlog; live backlog snowballs twice as fast.</li>
+                            <li><strong class="text-emerald-400">Morning Slot (7:00 AM–12:15 PM)</strong> is strictly for 11th/Tier-1 Backlog + PYQ solving when your brain is 100% fresh.</li>
+                            <li><strong class="text-indigo-400">Night Slot (9:00 PM–11:15 PM)</strong> is strictly for revising today's PW class notes & solving today's DPP.</li>
+                            <li><strong class="text-amber-400">Sundays (No Regular PW Class):</strong> 9:00 AM–12:00 PM CBT Mock Test + 3 hours mistake analysis + weekly revision.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: 28-WEEK ROADMAP & REVISION PLANNER  -->
+        <!-- ========================================== -->
+        <section id="tab-calendar" class="hidden space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-calendar-check text-cyan-400"></i>
+                            28-Week Master Calendar (Nov 7, 2026 → May 23, 2027 JEE Advanced)
+                        </h3>
+                        <p class="text-xs text-slate-400">Structured weekly targets combining your live PW batch + morning self-study sprint + 1-3-7-21 spaced revision</p>
+                    </div>
+                    <span class="text-xs font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-lg">
+                        Check off each week as you progress
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-800 text-slate-300 font-mono uppercase text-[11px] border-b border-slate-700">
+                                <th class="py-3 px-3 w-12 text-center">Done</th>
+                                <th class="py-3 px-3">Week & Dates</th>
+                                <th class="py-3 px-3">Phase</th>
+                                <th class="py-3 px-3">Physics Target (Morning + PW)</th>
+                                <th class="py-3 px-3">Chemistry Target (Morning + PW)</th>
+                                <th class="py-3 px-3">Maths Target (Morning + PW)</th>
+                                <th class="py-3 px-3">Sunday Mock & Revision</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roadmap-tbody" class="divide-y divide-slate-800/70">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 6: MOCK TEST & MISTAKE TRACKER         -->
+        <!-- ========================================== -->
+        <section id="tab-mocks" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left 7 Cols: Mock Test Score Log -->
+                <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-column text-rose-400"></i>
+                                Mock Test Score & Accuracy Log (PW AITS / PYQ Papers)
+                            </h3>
+                            <p class="text-xs text-slate-400">Log every Sunday test to track your trajectory toward 185+ / 300</p>
+                        </div>
+                    </div>
+
+                    <!-- Add Mock Form -->
+                    <div class="grid grid-cols-2 sm:grid-cols-7 gap-2 bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 text-xs">
+                        <input type="text" id="mock-name" placeholder="Test Name (e.g. PW AITS #4)" class="col-span-2 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        <input type="date" id="mock-date" value="2026-11-15" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-300">
+                        <input type="number" id="mock-p" placeholder="Phys (100)" min="-25" max="100" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        <input type="number" id="mock-c" placeholder="Chem (100)" min="-25" max="100" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        <input type="number" id="mock-m" placeholder="Math (100)" min="-25" max="100" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        <button onclick="addMockTest()" class="bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-lg px-3 py-1.5 transition">
+                            + Log Test
+                        </button>
+                    </div>
+
+                    <!-- Visual Score Bar Chart -->
+                    <div id="mock-chart-bars" class="p-4 rounded-xl bg-slate-950/70 border border-slate-800 flex items-end gap-4 h-44 overflow-x-auto">
+                        <!-- Populated by JS -->
+                    </div>
+
+                    <!-- Mock Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-800 text-slate-300 font-mono uppercase text-[11px]">
+                                    <th class="py-2.5 px-3">Date</th>
+                                    <th class="py-2.5 px-3">Test Name</th>
+                                    <th class="py-2.5 px-3 text-center">Phys</th>
+                                    <th class="py-2.5 px-3 text-center">Chem</th>
+                                    <th class="py-2.5 px-3 text-center">Maths</th>
+                                    <th class="py-2.5 px-3 text-center">Total (/300)</th>
+                                    <th class="py-2.5 px-3 text-center">Est. %ile</th>
+                                    <th class="py-2.5 px-2 text-center">Del</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mock-tbody" class="divide-y divide-slate-800">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Mistake Notebook & Error Root-Cause Log -->
+                <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+                    <div class="border-b border-slate-800 pb-3">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-bug-slash text-amber-400"></i>
+                            Mistake Tracker & Negative Marking Eliminator
+                        </h3>
+                        <p class="text-xs text-slate-400">Every mock test mistake logged here adds +4 marks in the real JEE exam</p>
+                    </div>
+
+                    <!-- Add Mistake Input -->
+                    <div class="space-y-2 bg-slate-800/50 p-3 rounded-xl border border-slate-700/60 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="err-chapter" placeholder="Chapter (e.g. Rotational Motion)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                            <select id="err-type" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200">
+                                <option value="Conceptual Gap">🧠 Conceptual Gap</option>
+                                <option value="Formula Forgotten">📐 Formula Forgotten</option>
+                                <option value="Silly Calculation">🔢 Silly Calculation Error</option>
+                                <option value="Misread Question">👀 Misread Question/Units</option>
+                                <option value="Time Panic">⏱️ Time Pressure Guess</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="err-fix" placeholder="Actionable Fix (e.g. Check SI units of R = 8.314 vs 0.0821)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                            <button onclick="addMistakeLog()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold rounded-lg px-3 py-1.5 transition whitespace-nowrap">
+                                + Add Mistake
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="mistake-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL: EXCEL/GOOGLE SHEETS FORMULAS GUIDE  -->
+    <!-- ========================================== -->
+    <div id="formula-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                    Included Excel & Google Sheets Live Formulas
+                </h3>
+                <button onclick="closeFormulaModal()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                <p>When you click <strong class="text-emerald-400">"Download Working .XLSX (Excel / Sheets)"</strong> in the top bar, this app generates a real 6-sheet `.xlsx` file containing embedded Excel formulas:</p>
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] space-y-2 text-emerald-300">
+                    <div><span class="text-slate-500">// 1. Per-Chapter Progress % (Column L in PCM_Syllabus_Tracker):</span><br>=ROUND((COUNTIF(G2:L2, TRUE)/6)*100, 1)</div>
+                    <div><span class="text-slate-500">// 2. Subject-Wise Completion % (Executive_Dashboard):</span><br>=ROUND(AVERAGEIF(PCM_Syllabus_Tracker!B2:B92, "Physics", PCM_Syllabus_Tracker!M2:M92), 1)</div>
+                    <div><span class="text-slate-500">// 3. Google Sheets Sparkline Progress Bar (Paste in Column N if opened in Google Sheets):</span><br>=SPARKLINE(M2, {"charttype","bar";"max",100;"color1","#10b981"})</div>
+                    <div><span class="text-slate-500">// 4. Mock Test Total & Average Formulas (Mock_Tests_Mistakes):</span><br>=SUM(C2:E2) &nbsp;&nbsp;|&nbsp;&nbsp; =AVERAGE(F2:F20)</div>
+                </div>
+                <p class="text-slate-400">💡 <strong>Google Sheets Tip:</strong> Upload the downloaded `.xlsx` file to Google Drive → Open with Google Sheets → Select columns `G2:L92` → Click <strong>Insert → Checkbox</strong> to turn all `TRUE/FALSE` cells into interactive tick boxes!</p>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="exportFullExcelWorkbook(); closeFormulaModal();" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                    Download .XLSX File Now
+                </button>
+                <button onclick="closeFormulaModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-box" class="fixed bottom-5 right-5 bg-slate-900 border border-emerald-500/50 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs font-medium z-50 hidden">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toast-msg">Saved!</span>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. COMPLETE JEE MAIN + ADVANCED 2027 SYLLABUS DATASET (91 CHAPTERS)
+        // =========================================================================
+        const DEFAULT_CHAPTERS = [
+            // ---------------- PHYSICS (30 CHAPTERS: 16 Class 11, 14 Class 12) ----------------
+            { id: 1, sub: "Physics", cls: "11th", name: "Units, Dimensions & Error Analysis", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, true, true, false, true], conf: "High" },
+            { id: 2, sub: "Physics", cls: "11th", name: "Kinematics (1D & Projectile Motion)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, true, true, false, false], conf: "High" },
+            { id: 3, sub: "Physics", cls: "11th", name: "Laws of Motion & Friction", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 4, sub: "Physics", cls: "11th", name: "Work, Energy & Power", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 5, sub: "Physics", cls: "11th", name: "Circular Motion", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 6, sub: "Physics", cls: "11th", name: "Center of Mass, Impulse & Collisions", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 7, sub: "Physics", cls: "11th", name: "Rotational Motion & Moment of Inertia", tier: "Tier 1", qMain: 2, qAdv: 3, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 8, sub: "Physics", cls: "11th", name: "Gravitation & Satellite Motion", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 9, sub: "Physics", cls: "11th", name: "Mechanical Properties of Solids (Elasticity)", tier: "Tier 3", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 10, sub: "Physics", cls: "11th", name: "Fluid Mechanics, Viscosity & Surface Tension", tier: "Tier 2", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 11, sub: "Physics", cls: "11th", name: "Thermal Properties, Calorimetry & Heat Transfer", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 12, sub: "Physics", cls: "11th", name: "Kinetic Theory of Gases (KTG)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 13, sub: "Physics", cls: "11th", name: "Thermodynamics (Physics)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 14, sub: "Physics", cls: "11th", name: "Simple Harmonic Motion (Oscillations)", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 15, sub: "Physics", cls: "11th", name: "String Waves & Sound Waves", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 16, sub: "Physics", cls: "11th", name: "Experimental Physics (Vernier, Screw Gauge)", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 17, sub: "Physics", cls: "12th", name: "Electrostatics (Field, Potential & Dipole)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, true, true, false, false, false], conf: "Medium" },
+            { id: 18, sub: "Physics", cls: "12th", name: "Capacitors & Dielectrics", tier: "Tier 2", qMain: 1, qAdv: 2, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 19, sub: "Physics", cls: "12th", name: "Current Electricity & Measuring Instruments", tier: "Tier 1", qMain: 3, qAdv: 2, m: [true, true, true, true, false, true], conf: "High" },
+            { id: 20, sub: "Physics", cls: "12th", name: "Moving Charges & Magnetism (Biot-Savart, Ampere)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, false, false, false, false, false], conf: "Medium" },
+            { id: 21, sub: "Physics", cls: "12th", name: "Magnetism & Matter", tier: "Tier 3", qMain: 1, qAdv: 0, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 22, sub: "Physics", cls: "12th", name: "Electromagnetic Induction (EMI)", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 23, sub: "Physics", cls: "12th", name: "Alternating Current (AC Circuits)", tier: "Tier 2", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 24, sub: "Physics", cls: "12th", name: "Electromagnetic Waves (EMW)", tier: "Tier 2", qMain: 1, qAdv: 0, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 25, sub: "Physics", cls: "12th", name: "Ray Optics & Optical Instruments", tier: "Tier 1", qMain: 3, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 26, sub: "Physics", cls: "12th", name: "Wave Optics (YDSE, Diffraction, Polarization)", tier: "Tier 2", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 27, sub: "Physics", cls: "12th", name: "Dual Nature of Matter & Photoelectric Effect", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 28, sub: "Physics", cls: "12th", name: "Atomic Physics & X-Rays", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 29, sub: "Physics", cls: "12th", name: "Nuclear Physics & Radioactivity", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 30, sub: "Physics", cls: "12th", name: "Semiconductors, Diodes & Logic Gates", tier: "Tier 1", qMain: 2, qAdv: 0, m: [false, false, false, false, false, false], conf: "Medium" },
+
+            // ---------------- CHEMISTRY (32 CHAPTERS: 14 Class 11, 18 Class 12) ----------------
+            { id: 31, sub: "Chemistry", cls: "11th", name: "Mole Concept, Stoichiometry & Concentration", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, true, true, false, true], conf: "High" },
+            { id: 32, sub: "Chemistry", cls: "11th", name: "Atomic Structure & Quantum Numbers", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, true, true, false, false, false], conf: "High" },
+            { id: 33, sub: "Chemistry", cls: "11th", name: "Periodic Table & Periodic Properties", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 34, sub: "Chemistry", cls: "11th", name: "Chemical Bonding & Molecular Structure (VSEPR/MOT)", tier: "Tier 1", qMain: 3, qAdv: 2, m: [true, true, true, true, false, false], conf: "High" },
+            { id: 35, sub: "Chemistry", cls: "11th", name: "States of Matter & Real Gases (Adv)", tier: "Tier 3", qMain: 0, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 36, sub: "Chemistry", cls: "11th", name: "Chemical Thermodynamics & Thermochemistry", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 37, sub: "Chemistry", cls: "11th", name: "Chemical Equilibrium", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 38, sub: "Chemistry", cls: "11th", name: "Ionic Equilibrium (pH, Buffers, Ksp)", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 39, sub: "Chemistry", cls: "11th", name: "Redox Reactions & Equivalent Concept", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 40, sub: "Chemistry", cls: "11th", name: "IUPAC Nomenclature", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 41, sub: "Chemistry", cls: "11th", name: "Isomerism (Structural & Stereoisomerism)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 42, sub: "Chemistry", cls: "11th", name: "General Organic Chemistry (GOC - Electronic Effects)", tier: "Tier 1", qMain: 3, qAdv: 2, m: [true, true, true, false, false, false], conf: "Medium" },
+            { id: 43, sub: "Chemistry", cls: "11th", name: "Hydrocarbons (Alkanes, Alkenes, Alkynes, Benzene)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 44, sub: "Chemistry", cls: "11th", name: "Purification & Quantitative Analysis of Organic", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 45, sub: "Chemistry", cls: "12th", name: "Liquid Solutions & Colligative Properties", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, true, true, false, false, false], conf: "High" },
+            { id: 46, sub: "Chemistry", cls: "12th", name: "Electrochemistry (Nernst, Conductance, Electrolysis)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 47, sub: "Chemistry", cls: "12th", name: "Chemical Kinetics & First-Order Reactions", tier: "Tier 1", qMain: 2, qAdv: 2, m: [true, false, false, false, false, false], conf: "Medium" },
+            { id: 48, sub: "Chemistry", cls: "12th", name: "Solid State & Surface Chemistry (Adv Only)", tier: "Tier 3", qMain: 0, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 49, sub: "Chemistry", cls: "12th", name: "p-Block Elements (Groups 13 to 18)", tier: "Tier 2", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 50, sub: "Chemistry", cls: "12th", name: "d- and f-Block Elements (KMnO4, K2Cr2O7)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 51, sub: "Chemistry", cls: "12th", name: "Coordination Compounds (CFT, Isomerism, Bonding)", tier: "Tier 1", qMain: 3, qAdv: 3, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 52, sub: "Chemistry", cls: "12th", name: "Metallurgy (Adv Only)", tier: "Tier 3", qMain: 0, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 53, sub: "Chemistry", cls: "12th", name: "Qualitative Salt Analysis & Practical Inorganic", tier: "Tier 2", qMain: 1, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 54, sub: "Chemistry", cls: "12th", name: "Haloalkanes & Haloarenes (SN1, SN2, E1, E2)", tier: "Tier 2", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 55, sub: "Chemistry", cls: "12th", name: "Alcohols, Phenols & Ethers", tier: "Tier 2", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 56, sub: "Chemistry", cls: "12th", name: "Aldehydes & Ketones (Aldol, Cannizzaro)", tier: "Tier 1", qMain: 3, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 57, sub: "Chemistry", cls: "12th", name: "Carboxylic Acids & Derivatives", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 58, sub: "Chemistry", cls: "12th", name: "Amines & Diazonium Salts", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 59, sub: "Chemistry", cls: "12th", name: "Biomolecules (Carbohydrates, Proteins, Vitamins)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 60, sub: "Chemistry", cls: "12th", name: "Polymers & Chemistry in Everyday Life (Adv)", tier: "Tier 3", qMain: 0, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 61, sub: "Chemistry", cls: "11th", name: "Hydrogen & s-Block Elements (Adv)", tier: "Tier 3", qMain: 0, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 62, sub: "Chemistry", cls: "12th", name: "Practical Organic Chemistry (POC Tests)", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+
+            // ---------------- MATHEMATICS (29 CHAPTERS: 16 Class 11, 13 Class 12) ----------------
+            { id: 63, sub: "Maths", cls: "11th", name: "Basic Maths, Sets, Wavy Curve & Logarithms", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, true, true, true, false, true], conf: "High" },
+            { id: 64, sub: "Maths", cls: "11th", name: "Quadratic Equations & Location of Roots", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, true, false, false, false], conf: "High" },
+            { id: 65, sub: "Maths", cls: "11th", name: "Complex Numbers (Geometry & De Moivre)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 66, sub: "Maths", cls: "11th", name: "Sequences & Series (AP, GP, Telescoping)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 67, sub: "Maths", cls: "11th", name: "Permutations & Combinations (P&C)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 68, sub: "Maths", cls: "11th", name: "Binomial Theorem", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 69, sub: "Maths", cls: "11th", name: "Trigonometric Ratios & Identities", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, false, false, false, false, false], conf: "Medium" },
+            { id: 70, sub: "Maths", cls: "11th", name: "Trigonometric Equations", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 71, sub: "Maths", cls: "11th", name: "Solution of Triangles (SOT - Adv Only)", tier: "Tier 3", qMain: 0, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 72, sub: "Maths", cls: "11th", name: "Straight Lines & Pair of Lines", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 73, sub: "Maths", cls: "11th", name: "Circles & System of Circles", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 74, sub: "Maths", cls: "11th", name: "Parabola", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 75, sub: "Maths", cls: "11th", name: "Ellipse", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 76, sub: "Maths", cls: "11th", name: "Hyperbola", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 77, sub: "Maths", cls: "11th", name: "Statistics (Variance & Standard Deviation)", tier: "Tier 1", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "High" },
+            { id: 78, sub: "Maths", cls: "12th", name: "Relations & Functions (Domain, Range, Bijective)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [true, true, true, false, false, false], conf: "Medium" },
+            { id: 79, sub: "Maths", cls: "12th", name: "Inverse Trigonometric Functions (ITF)", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, false, false, false, false, false], conf: "Medium" },
+            { id: 80, sub: "Maths", cls: "12th", name: "Matrices & Determinants (Cramer's Rule, Adjoint)", tier: "Tier 1", qMain: 3, qAdv: 2, m: [true, true, true, true, false, true], conf: "High" },
+            { id: 81, sub: "Maths", cls: "11th", name: "Limits", tier: "Tier 2", qMain: 1, qAdv: 1, m: [true, true, false, false, false, false], conf: "Medium" },
+            { id: 82, sub: "Maths", cls: "12th", name: "Continuity & Differentiability (MOD)", tier: "Tier 2", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 83, sub: "Maths", cls: "12th", name: "Application of Derivatives (Maxima/Minima, Monotonicity)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 84, sub: "Maths", cls: "12th", name: "Indefinite Integration", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 85, sub: "Maths", cls: "12th", name: "Definite Integration & Properties (King's Rule, Leibniz)", tier: "Tier 1", qMain: 2, qAdv: 3, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 86, sub: "Maths", cls: "12th", name: "Area Under Curves", tier: "Tier 2", qMain: 1, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 87, sub: "Maths", cls: "12th", name: "Differential Equations (Linear & Variable Separable)", tier: "Tier 1", qMain: 2, qAdv: 1, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 88, sub: "Maths", cls: "12th", name: "Vector Algebra (Dot, Cross & Scalar Triple Product)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 89, sub: "Maths", cls: "12th", name: "3D Geometry (Skew Lines, Shortest Distance)", tier: "Tier 1", qMain: 3, qAdv: 2, m: [false, false, false, false, false, false], conf: "Medium" },
+            { id: 90, sub: "Maths", cls: "12th", name: "Probability (Bayes Theorem & Conditional)", tier: "Tier 1", qMain: 2, qAdv: 2, m: [false, false, false, false, false, false], conf: "Low" },
+            { id: 91, sub: "Maths", cls: "11th", name: "Mathematical Reasoning / Sets & Relations Quick", tier: "Tier 3", qMain: 1, qAdv: 0, m: [false, false, false, false, false, false], conf: "High" }
+        ];
+
+        // =========================================================================
+        // 2. REALISTIC DAILY SCHEDULE AROUND PW (1:30 PM – 8:00 PM)
+        // =========================================================================
+        const DEFAULT_ROUTINE = [
+            { id: 1, time: "06:30 AM – 07:00 AM", slot: "Wake Up & Hydration", activity: "Wake up, sunlight, review today's 3 priority targets (No social media)", tag: "Health", done: true },
+            { id: 2, time: "07:00 AM – 09:00 AM", slot: "Morning Deep Work #1 (2.0h)", activity: "Maths Tier-1 Chapter Practice + 25 JEE Main PYQs (Fresh Brain Slot)", tag: "Self-Study", done: true },
+            { id: 3, time: "09:00 AM – 09:30 AM", slot: "Breakfast & Break", activity: "High-protein breakfast + 15-min Formula Flashcard flip", tag: "Break", done: true },
+            { id: 4, time: "09:30 AM – 11:15 AM", slot: "Morning Deep Work #2 (1.75h)", activity: "Physics Tier-1 Backlog Concept + 20 PYQs (e.g., Current Elec / Modern Phys)", tag: "Self-Study", done: false },
+            { id: 5, time: "11:15 AM – 12:30 PM", slot: "Morning Deep Work #3 (1.25h)", activity: "Chemistry NCERT Line-by-Line + Yesterday's Pending PW DPP Questions", tag: "Self-Study", done: false },
+            { id: 6, time: "12:30 PM – 01:30 PM", slot: "Lunch & Pre-Class Rest", activity: "Lunch + 20-minute power nap so you stay 100% alert for 6.5h PW classes", tag: "Break", done: false },
+            { id: 7, time: "01:30 PM – 08:00 PM", slot: "PW COACHING BLOCK (6.5h)", activity: "Live PW Lectures (Physics, Chemistry, Maths) — Take clean notes & mark doubts live", tag: "PW Class", done: false },
+            { id: 8, time: "08:00 PM – 09:00 PM", slot: "Dinner & Mind Decompression", activity: "Walk + Dinner with family (Give eyes a 60-min screen break after PW)", tag: "Break", done: false },
+            { id: 9, time: "09:00 PM – 10:30 PM", slot: "Night Consolidation (1.5h)", activity: "Solve Today's PW DPPs (15 Qs per subject) while class concepts are fresh", tag: "PW DPP", done: false },
+            { id: 10, time: "10:30 PM – 11:15 PM", slot: "Same-Day Notes Revision (0.75h)", activity: "20-min fast revision of today's 3 PW lectures + Update Short Notes", tag: "Revision", done: false },
+            { id: 11, time: "11:15 PM – 06:30 AM", slot: "7h 15m Memory Consolidation Sleep", activity: "Lights out at 11:15 PM sharp (Sleep locks formulas into long-term memory)", tag: "Sleep", done: false }
+        ];
+
+        // =========================================================================
+        // 3. 28-WEEK CALENDAR ROADMAP (NOV 7, 2026 TO MAY 23, 2027)
+        // =========================================================================
+        const DEFAULT_ROADMAP = [
+            { w: 1, dates: "Nov 7 – Nov 13, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Units & Dim + Kinematics", c: "Mole Concept + Atomic Struct", m: "Basic Maths + Quadratic Eq", rev: "Sun Nov 8: Diagnostic Part Test #1", done: true },
+            { w: 2, dates: "Nov 14 – Nov 20, 2026", phase: "Phase 1: Tier-1 Sprint", p: "NLM + Work Power Energy", c: "Chemical Bonding (VSEPR/MOT)", m: "Sequence & Series + Matrices", rev: "Revise W1 + 120 PYQs Sprint", done: false },
+            { w: 3, dates: "Nov 21 – Nov 27, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Current Electricity + Instruments", c: "GOC (Electronic Effects)", m: "Determinants + Straight Lines", rev: "PW Part Mock + Mistake Notebook", done: false },
+            { w: 4, dates: "Nov 28 – Dec 4, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Electrostatics + Capacitors", c: "Coordination Compounds", m: "Vector Algebra + 3D Geometry", rev: "Full Nov Month Revision (Day-21 Rule)", done: false },
+            { w: 5, dates: "Dec 5 – Dec 11, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Moving Charges & Magnetism", c: "Liquid Solutions + Electrochem", m: "Functions + Limits & Continuity", rev: "JEE Main 2025 Past Paper CBT #1", done: false },
+            { w: 6, dates: "Dec 12 – Dec 18, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Modern Physics (Dual Nature, Atoms)", c: "Chemical Kinetics + d&f Block", m: "AOD + Indefinite Integration", rev: "JEE Main 2025 Past Paper CBT #2", done: false },
+            { w: 7, dates: "Dec 19 – Dec 25, 2026", phase: "Phase 1: Tier-1 Sprint", p: "Ray Optics + Semiconductors", c: "Hydrocarbons + Haloalkanes", m: "Definite Integration + Area", rev: "JEE Main 2026 Past Paper CBT #3", done: false },
+            { w: 8, dates: "Dec 26 – Jan 1, 2027", phase: "Phase 1: Tier-1 Sprint", p: "KTG & Thermodynamics + Gravitation", c: "Aldehydes, Ketones & Amines", m: "Differential Eq + Binomial + Stats", rev: "Full Tier-1 Formula Marathon", done: false },
+            { w: 9, dates: "Jan 2 – Jan 8, 2027", phase: "Phase 2: Main S1 Mock Sprint", p: "Wave Optics + EMW + AC Circuits", c: "Biomolecules + p-Block NCERT", m: "P&C + Probability + Circles", rev: "3 Full Syllabus Mocks (9 AM–12 PM)", done: false },
+            { w: 10, dates: "Jan 9 – Jan 15, 2027", phase: "Phase 2: Main S1 Mock Sprint", p: "Top 250 Physics PYQs Revision", c: "Inorganic & Organic Name Rxns", m: "Top 200 Maths PYQs Revision", rev: "3 Full Syllabus Mocks + Error Fix", done: false },
+            { w: 11, dates: "Jan 16 – Jan 22, 2027", phase: "Phase 2: Final Polish", p: "Short Notes & Formula Sheets", c: "NCERT Highlighted Lines Review", m: "Standard Results & Shortcuts", rev: "Light Revision + Sleep Cycle Sync", done: false },
+            { w: 12, dates: "Jan 23 – Jan 31, 2027", phase: "🎯 JEE MAIN 2027 SESSION 1", p: "Deliver Calm, High-Accuracy Exam", c: "Attempt Chemistry in 40 Mins", m: "Pick Best 15–18 Doable Maths Qs", rev: "Post-Exam Shift Analysis", done: false },
+            { w: 13, dates: "Feb 1 – Feb 14, 2027", phase: "Phase 3: Remaining Class 11/12", p: "Rotational Motion + COM + SHM", c: "Thermodynamics + Ionic Eq", m: "Conic Sections (Parabola/Ellipse)", rev: "Bi-weekly Main + Adv Pattern Test", done: false },
+            { w: 14, dates: "Feb 15 – Mar 15, 2027", phase: "Phase 3: Boards + Main S2 Sync", p: "Fluids + Waves + EMI Mastery", c: "Salt Analysis + POC + Isomerism", m: "Complex Numbers + ITF + Trig Eq", rev: "Weekly 2 Full Syllabus Main S2 Mocks", done: false },
+            { w: 15, dates: "Mar 16 – Apr 10, 2027", phase: "🎯 JEE MAIN 2027 SESSION 2", p: "100% Physics Formula + PYQ Lock", c: "Zero Negative Marking in Chem", m: "Target 65+ Marks in Maths", rev: "JEE Main Session 2 Final Attempt", done: false },
+            { w: 16, dates: "Apr 11 – May 23, 2027", phase: "🏆 JEE ADVANCED 2027 SPRINT", p: "Multi-Concept Archive (2015–2026)", c: "Advanced Stereochem & Paragraph Qs", m: "Advanced Calculus & Matrix Match", rev: "Every Sunday: Paper 1 (9–12) + Paper 2 (2:30–5:30)", done: false }
+        ];
+
+        const DEFAULT_TODOS = [
+            { id: 1, text: "Morning 7:00 AM: Solve 25 PYQs of Current Electricity (2023–2025)", tag: "Physics", done: true },
+            { id: 2, text: "Morning 9:30 AM: Complete Chemical Bonding Hybridization & MOT Notes", tag: "Chemistry", done: false },
+            { id: 3, text: "Attend PW Live Coaching (1:30 PM – 8:00 PM) with 100% focus", tag: "PW DPP", done: false },
+            { id: 4, text: "Night 9:00 PM: Solve today's PW Maths & Physics DPP (30 Questions)", tag: "Maths", done: false }
+        ];
+
+        const DEFAULT_MOCKS = [
+            { id: 1, date: "2026-11-08", name: "PW Baseline Diagnostic Test #1", p: 42, c: 48, m: 24 },
+            { id: 2, date: "2026-11-15", name: "PW Part Syllabus Test #2 (Tier-1)", p: 51, c: 56, m: 35 }
+        ];
+
+        const DEFAULT_MISTAKES = [
+            { id: 1, chapter: "Current Electricity", type: "Silly Calculation", fix: "Forgot internal resistance r of battery while finding terminal voltage V = E - Ir." },
+            { id: 2, chapter: "Chemical Bonding", type: "Conceptual Gap", fix: "Confused bond order of O2+ (2.5) vs O2- (1.5) in MOT diagram. Wrote trick in short notes." },
+            { id: 3, chapter: "Quadratic Equations", type: "Misread Question", fix: "Forgot to check discriminant D >= 0 when roots were given as real." }
+        ];
+
+        // =========================================================================
+        // 4. APPLICATION STATE & STORAGE INITIALIZATION
+        // =========================================================================
+        let state = {
+            chapters: [],
+            routine: [],
+            roadmap: [],
+            todos: [],
+            mocks: [],
+            mistakes: []
+        };
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('jee2027_pw_master_v1');
+                if (saved) {
+                    state = JSON.parse(saved);
+                } else {
+                    state = {
+                        chapters: JSON.parse(JSON.stringify(DEFAULT_CHAPTERS)),
+                        routine: JSON.parse(JSON.stringify(DEFAULT_ROUTINE)),
+                        roadmap: JSON.parse(JSON.stringify(DEFAULT_ROADMAP)),
+                        todos: JSON.parse(JSON.stringify(DEFAULT_TODOS)),
+                        mocks: JSON.parse(JSON.stringify(DEFAULT_MOCKS)),
+                        mistakes: JSON.parse(JSON.stringify(DEFAULT_MISTAKES))
+                    };
+                }
+            } catch (e) {
+                console.error("Failed to load state", e);
+            }
+        }
+
+        function saveState(msg = "Progress auto-saved!") {
+            try {
+                localStorage.setItem('jee2027_pw_master_v1', JSON.stringify(state));
+                updateAllViews();
+                if (msg) showToast(msg);
+            } catch (e) {
+                console.error("Save error", e);
+            }
+        }
+
+        function resetToDefault() {
+            state = {
+                chapters: JSON.parse(JSON.stringify(DEFAULT_CHAPTERS)),
+                routine: JSON.parse(JSON.stringify(DEFAULT_ROUTINE)),
+                roadmap: JSON.parse(JSON.stringify(DEFAULT_ROADMAP)),
+                todos: JSON.parse(JSON.stringify(DEFAULT_TODOS)),
+                mocks: JSON.parse(JSON.stringify(DEFAULT_MOCKS)),
+                mistakes: JSON.parse(JSON.stringify(DEFAULT_MISTAKES))
+            };
+            saveState("Tracker reset to Nov 7, 2026 starter state!");
+        }
+
+        function showToast(message) {
+            const box = document.getElementById('toast-box');
+            const msg = document.getElementById('toast-msg');
+            msg.textContent = message;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 2200);
+        }
+
+        // =========================================================================
+        // 5. TAB NAVIGATION & COUNTDOWN LOGIC
+        // =========================================================================
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'syllabus', 'highweight', 'schedule', 'calendar', 'mocks'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${t}`);
+                btn.className = "tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 flex items-center gap-2 whitespace-nowrap transition";
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabId}`);
+            activeBtn.className = "tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-lg border-b-2 border-indigo-500 bg-slate-800/90 text-white flex items-center gap-2 whitespace-nowrap transition";
+
+            const formulaMap = {
+                dashboard: ['FX: DASH!B4', '=ROUND((COUNTIF(Syllabus!G2:L92, TRUE) / (91*6))*100, 1)&"%"'],
+                syllabus: ['FX: SYLLABUS!M2', '=ROUND((COUNTIF(G2:L2, TRUE)/6)*100, 0)&"%"  // Tick checkboxes to auto-calculate chapter %'],
+                highweight: ['FX: PRIORITY!D2', '=FILTER(Syllabus!A2:M92, Syllabus!E2:E92="Tier 1")  // 36 High-Yield Chapters (~68% Marks)'],
+                schedule: ['FX: PW_PLAN!C7', '="01:30 PM - 08:00 PM: PW Live Coaching Block (6.5 Hrs) + 7.25 Hrs Self-Study"'],
+                calendar: ['FX: ROADMAP!G12', '="Jan 23, 2027: JEE Main Session 1 | May 23, 2027: JEE Advanced"'],
+                mocks: ['FX: MOCKS!F2', '=SUM(C2:E2)  // Physics + Chemistry + Maths Total Score (/300)']
+            };
+            document.getElementById('active-cell-ref').textContent = formulaMap[tabId][0];
+            document.getElementById('active-formula-bar').textContent = formulaMap[tabId][1];
+        }
+
+        function updateCountdowns() {
+            const refNow = new Date('2026-11-07T01:28:00');
+            const main1 = new Date('2027-01-22T09:00:00');
+            const main2 = new Date('2027-04-05T09:00:00');
+            const adv = new Date('2027-05-23T09:00:00');
+
+            const d1 = Math.max(0, Math.ceil((main1 - refNow) / (1000 * 60 * 60 * 24)));
+            const d2 = Math.max(0, Math.ceil((main2 - refNow) / (1000 * 60 * 60 * 24)));
+            const d3 = Math.max(0, Math.ceil((adv - refNow) / (1000 * 60 * 60 * 24)));
+
+            document.getElementById('countdown-main1').textContent = `${d1}d`;
+            document.getElementById('countdown-main2').textContent = `${d2}d`;
+            document.getElementById('countdown-adv').textContent = `${d3}d`;
+        }
+
+        // =========================================================================
+        // 6. DASHBOARD & SYLLABUS CALCULATIONS
+        // =========================================================================
+        function updateDashboardMetrics() {
+            const totalChapters = state.chapters.length; // 91
+            const totalMilestones = totalChapters * 6; // 546
+            let checkedMilestones = 0;
+            let lecDone = 0;
+            let pyqDone = 0;
+            let advDone = 0;
+
+            let tier1Total = 0;
+            let tier1Checked = 0;
+
+            const subStats = {
+                Physics: { total: 0, checked: 0, m: [0,0,0,0,0,0], c11T: 0, c11C: 0, c12T: 0, c12C: 0 },
+                Chemistry: { total: 0, checked: 0, m: [0,0,0,0,0,0], c11T: 0, c11C: 0, c12T: 0, c12C: 0 },
+                Maths: { total: 0, checked: 0, m: [0,0,0,0,0,0], c11T: 0, c11C: 0, c12T: 0, c12C: 0 }
+            };
+
+            state.chapters.forEach(ch => {
+                const s = subStats[ch.sub];
+                s.total += 6;
+                if (ch.cls === '11th') s.c11T += 6; else s.c12T += 6;
+                if (ch.tier === 'Tier 1') tier1Total += 6;
+
+                ch.m.forEach((val, idx) => {
+                    if (val) {
+                        checkedMilestones++;
+                        s.checked++;
+                        s.m[idx]++;
+                        if (ch.cls === '11th') s.c11C++; else s.c12C++;
+                        if (ch.tier === 'Tier 1') tier1Checked++;
+                        if (idx === 0) lecDone++;
+                        if (idx === 3) pyqDone++;
+                        if (idx === 4) advDone++;
+                    }
+                });
+            });
+
+            const overallPct = ((checkedMilestones / totalMilestones) * 100).toFixed(1);
+            const tier1Pct = tier1Total ? ((tier1Checked / tier1Total) * 100).toFixed(1) : "0.0";
+
+            document.getElementById('kpi-overall-pct').textContent = `${overallPct}%`;
+            document.getElementById('kpi-overall-bar').style.width = `${overallPct}%`;
+            document.getElementById('kpi-overall-sub').textContent = `${checkedMilestones} of ${totalMilestones} total milestones checked`;
+
+            document.getElementById('kpi-tier1-pct').textContent = `${tier1Pct}%`;
+            document.getElementById('kpi-tier1-bar').style.width = `${tier1Pct}%`;
+            document.getElementById('hw-banner-pct').textContent = `${tier1Pct}%`;
+
+            document.getElementById('kpi-pyq-count').textContent = `${pyqDone} / ${totalChapters}`;
+            document.getElementById('kpi-lec-done').textContent = lecDone;
+            document.getElementById('kpi-adv-done').textContent = advDone;
+
+            // Subject cards
+            const mapSub = [
+                { key: 'Physics', prefix: 'phys', count: 30 },
+                { key: 'Chemistry', prefix: 'chem', count: 32 },
+                { key: 'Maths', prefix: 'math', count: 29 }
+            ];
+
+            mapSub.forEach(({ key, prefix, count }) => {
+                const st = subStats[key];
+                const pct = ((st.checked / st.total) * 100).toFixed(1);
+                const p11 = Math.round((st.c11C / st.c11T) * 100);
+                const p12 = Math.round((st.c12C / st.c12T) * 100);
+
+                document.getElementById(`${prefix}-pct-label`).textContent = `${pct}%`;
+                document.getElementById(`${prefix}-bar`).style.width = `${pct}%`;
+                document.getElementById(`${prefix}-class-split`).textContent = `(11th: ${p11}% | 12th: ${p12}%)`;
+
+                for (let i = 0; i < 6; i++) {
+                    document.getElementById(`${prefix}-m${i}`).textContent = `${st.m[i]}/${count}`;
+                }
+            });
+
+            // Latest Mock KPI
+            if (state.mocks.length > 0) {
+                const latest = state.mocks[state.mocks.length - 1];
+                const latestTotal = latest.p + latest.c + latest.m;
+                const avg = Math.round(state.mocks.reduce((acc, x) => acc + x.p + x.c + x.m, 0) / state.mocks.length);
+                document.getElementById('kpi-mock-score').textContent = `${latestTotal} / 300`;
+                document.getElementById('kpi-mock-avg').textContent = `Avg: ${avg}/300`;
+            }
+        }
+
+        // =========================================================================
+        // 7. RENDER COMPLETE SYLLABUS SPREADSHEET TABLE
+        // =========================================================================
+        function renderSyllabusTable() {
+            const subFilter = document.getElementById('filter-subject').value;
+            const clsFilter = document.getElementById('filter-class').value;
+            const priFilter = document.getElementById('filter-priority').value;
+            const query = document.getElementById('search-chapter').value.trim().toLowerCase();
+
+            const filtered = state.chapters.filter(ch => {
+                if (subFilter !== 'ALL' && ch.sub !== subFilter) return false;
+                if (clsFilter !== 'ALL' && ch.cls !== clsFilter) return false;
+                if (priFilter !== 'ALL' && ch.tier !== priFilter) return false;
+                if (query && !ch.name.toLowerCase().includes(query)) return false;
+                return true;
+            });
+
+            document.getElementById('filtered-count-badge').textContent = `Showing ${filtered.length} of 91 chapters`;
+
+            const tbody = document.getElementById('syllabus-tbody');
+            tbody.innerHTML = filtered.map(ch => {
+                const doneCount = ch.m.filter(Boolean).length;
+                const pct = Math.round((doneCount / 6) * 100);
+
+                const subBadge = ch.sub === 'Physics'
+                    ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                    : ch.sub === 'Chemistry'
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+
+                const tierBadge = ch.tier === 'Tier 1'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : ch.tier === 'Tier 2'
+                    ? 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                    : 'bg-slate-800 text-slate-400 border border-slate-700';
+
+                const checkboxesHtml = ch.m.map((checked, idx) => `
+                    <td class="py-2.5 px-2 text-center">
+                        <input type="checkbox" class="sheet-checkbox" ${checked ? 'checked' : ''} onchange="toggleChapterMilestone(${ch.id}, ${idx})">
+                    </td>
+                `).join('');
+
+                return `
+                    <tr class="hover:bg-slate-800/60 transition">
+                        <td class="py-2.5 px-3 text-center font-mono text-slate-500">${ch.id}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${subBadge}">${ch.sub}</span>
+                        </td>
+                        <td class="py-2.5 px-2 text-center font-mono text-slate-300">${ch.cls}</td>
+                        <td class="py-2.5 px-3 font-medium text-white">${ch.name}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${tierBadge}">${ch.tier}</span>
+                        </td>
+                        <td class="py-2.5 px-2 text-center font-mono text-slate-300">${ch.qMain}M / ${ch.qAdv}A</td>
+                        ${checkboxesHtml}
+                        <td class="py-2.5 px-3 text-center">
+                            <select onchange="updateChapterConfidence(${ch.id}, this.value)" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-[11px] font-medium ${ch.conf === 'High' ? 'text-emerald-400' : ch.conf === 'Medium' ? 'text-amber-400' : 'text-rose-400'}">
+                                <option value="Low" ${ch.conf === 'Low' ? 'selected' : ''}>Low</option>
+                                <option value="Medium" ${ch.conf === 'Medium' ? 'selected' : ''}>Medium</option>
+                                <option value="High" ${ch.conf === 'High' ? 'selected' : ''}>High</option>
+                            </select>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 bg-slate-800 h-2 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full ${pct === 100 ? 'bg-emerald-400' : pct >= 50 ? 'bg-indigo-400' : 'bg-amber-400'}" style="width: ${pct}%"></div>
+                                </div>
+                                <span class="font-mono text-[11px] w-8 text-right text-slate-300">${pct}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleChapterMilestone(chId, milestoneIdx) {
+            const ch = state.chapters.find(c => c.id === chId);
+            if (ch) {
+                ch.m[milestoneIdx] = !ch.m[milestoneIdx];
+                saveState();
+            }
+        }
+
+        function updateChapterConfidence(chId, val) {
+            const ch = state.chapters.find(c => c.id === chId);
+            if (ch) {
+                ch.conf = val;
+                saveState("Confidence level updated!");
+            }
+        }
+
+        function markTier1LecturesDone() {
+            state.chapters.forEach(ch => {
+                if (ch.tier === 'Tier 1') {
+                    ch.m[0] = true;
+                    ch.m[1] = true;
+                }
+            });
+            saveState("Marked all Tier-1 PW Lectures & Notes as Done!");
+        }
+
+        // =========================================================================
+        // 8. RENDER HIGH-WEIGHTAGE 80/20 MATRIX
+        // =========================================================================
+        function renderHighWeightageTab() {
+            const container = document.getElementById('highweight-grid');
+            const subjects = [
+                { name: 'Physics', color: 'blue', icon: 'fa-atom' },
+                { name: 'Chemistry', color: 'emerald', icon: 'fa-flask' },
+                { name: 'Maths', color: 'amber', icon: 'fa-square-root-variable' }
+            ];
+
+            container.innerHTML = subjects.map(sub => {
+                const list = state.chapters.filter(c => c.sub === sub.name && c.tier === 'Tier 1');
+                const rows = list.map(ch => {
+                    const done = ch.m.filter(Boolean).length;
+                    const pct = Math.round((done / 6) * 100);
+                    return `
+                        <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+                                    <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-700 text-slate-300">${ch.cls}</span>
+                                    <span>${ch.name}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1 font-mono">
+                                    Expected: <span class="text-amber-300">${ch.qMain} Qs Main</span> • <span class="text-emerald-300">${ch.qAdv} Qs Adv</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-mono text-xs font-bold ${pct === 100 ? 'text-emerald-400' : 'text-amber-400'}">${pct}%</span>
+                                <div class="flex gap-1 mt-1">
+                                    ${ch.m.map((v, idx) => `
+                                        <button onclick="toggleChapterMilestone(${ch.id}, ${idx})" title="Toggle milestone ${idx+1}" class="w-3.5 h-3.5 rounded-sm ${v ? 'bg-emerald-500 text-white' : 'bg-slate-700'} text-[9px] flex items-center justify-center">
+                                            ${v ? '✓' : ''}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid ${sub.icon} text-${sub.color}-400"></i>
+                                ${sub.name} Tier-1 (${list.length} Chapters)
+                            </h3>
+                            <span class="text-xs font-mono text-slate-400">Click boxes to tick</span>
+                        </div>
+                        <div class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                            ${rows}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. RENDER PW DAILY SCHEDULE & TO-DO LIST
+        // =========================================================================
+        function renderScheduleAndTodos() {
+            const routineDone = state.routine.filter(r => r.done).length;
+            document.getElementById('routine-completion-badge').textContent = `${routineDone}/${state.routine.length} Blocks Done Today`;
+
+            const rList = document.getElementById('daily-routine-list');
+            rList.innerHTML = state.routine.map(r => {
+                const isPW = r.tag === 'PW Class';
+                return `
+                    <div class="p-3 rounded-xl border transition flex items-center justify-between gap-3 ${isPW ? 'bg-amber-500/10 border-amber-500/40' : r.done ? 'bg-slate-800/30 border-slate-800 opacity-75' : 'bg-slate-800/70 border-slate-700/70'}">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" class="sheet-checkbox" ${r.done ? 'checked' : ''} onchange="toggleRoutineBlock(${r.id})">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono text-xs font-bold ${isPW ? 'text-amber-300' : 'text-indigo-300'}">${r.time}</span>
+                                    <span class="text-xs font-bold text-white">${r.slot}</span>
+                                    <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">${r.tag}</span>
+                                </div>
+                                <p class="text-xs text-slate-300 mt-0.5 ${r.done ? 'line-through text-slate-500' : ''}">${r.activity}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Render To-Dos
+            const todoContainer = document.getElementById('todo-list-container');
+            const doneTodos = state.todos.filter(t => t.done).length;
+            const todoPct = state.todos.length ? Math.round((doneTodos / state.todos.length) * 100) : 0;
+            document.getElementById('todo-pct-badge').textContent = `${todoPct}% Completed`;
+
+            todoContainer.innerHTML = state.todos.map(t => `
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <input type="checkbox" class="sheet-checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoItem(${t.id})">
+                        <div>
+                            <p class="text-xs ${t.done ? 'line-through text-slate-500' : 'text-white font-medium'}">${t.text}</p>
+                            <span class="text-[10px] font-mono text-indigo-300">${t.tag}</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteTodoItem(${t.id})" class="text-slate-500 hover:text-rose-400 px-2">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleRoutineBlock(id) {
+            const item = state.routine.find(r => r.id === id);
+            if (item) {
+                item.done = !item.done;
+                saveState();
+            }
+        }
+
+        function addTodoItem() {
+            const input = document.getElementById('new-todo-input');
+            const tag = document.getElementById('new-todo-tag').value;
+            const text = input.value.trim();
+            if (!text) return;
+            state.todos.unshift({ id: Date.now(), text, tag, done: false });
+            input.value = '';
+            saveState("Added daily target!");
+        }
+
+        function toggleTodoItem(id) {
+            const item = state.todos.find(t => t.id === id);
+            if (item) {
+                item.done = !item.done;
+                saveState();
+            }
+        }
+
+        function deleteTodoItem(id) {
+            state.todos = state.todos.filter(t => t.id !== id);
+            saveState("Removed task");
+        }
+
+        // =========================================================================
+        // 10. RENDER 28-WEEK ROADMAP CALENDAR
+        // =========================================================================
+        function renderRoadmapCalendar() {
+            const tbody = document.getElementById('roadmap-tbody');
+            tbody.innerHTML = state.roadmap.map(rw => `
+                <tr class="${rw.done ? 'bg-emerald-950/20 text-slate-400' : 'hover:bg-slate-800/50'} transition">
+                    <td class="py-3 px-3 text-center">
+                        <input type="checkbox" class="sheet-checkbox" ${rw.done ? 'checked' : ''} onchange="toggleRoadmapWeek(${rw.w})">
+                    </td>
+                    <td class="py-3 px-3 font-mono font-bold text-white whitespace-nowrap">
+                        W${rw.w}: <span class="font-normal text-slate-300">${rw.dates}</span>
+                    </td>
+                    <td class="py-3 px-3">
+                        <span class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 font-mono text-[11px]">${rw.phase}</span>
+                    </td>
+                    <td class="py-3 px-3 text-blue-300">${rw.p}</td>
+                    <td class="py-3 px-3 text-emerald-300">${rw.c}</td>
+                    <td class="py-3 px-3 text-amber-300">${rw.m}</td>
+                    <td class="py-3 px-3 text-purple-300 font-medium">${rw.rev}</td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleRoadmapWeek(w) {
+            const rw = state.roadmap.find(x => x.w === w);
+            if (rw) {
+                rw.done = !rw.done;
+                saveState();
+            }
+        }
+
+        // =========================================================================
+        // 11. RENDER MOCK TESTS & MISTAKE LOG
+        // =========================================================================
+        function renderMocksAndMistakes() {
+            const tbody = document.getElementById('mock-tbody');
+            const chart = document.getElementById('mock-chart-bars');
+
+            tbody.innerHTML = state.mocks.map(m => {
+                const total = m.p + m.c + m.m;
+                const estPct = total >= 210 ? "99.5%+" : total >= 180 ? "99.0%+" : total >= 150 ? "97.5%" : total >= 120 ? "94.0%" : "88.0%";
+                return `
+                    <tr class="hover:bg-slate-800/50">
+                        <td class="py-2.5 px-3 font-mono text-slate-400">${m.date}</td>
+                        <td class="py-2.5 px-3 font-semibold text-white">${m.name}</td>
+                        <td class="py-2.5 px-3 text-center font-mono text-blue-400">${m.p}</td>
+                        <td class="py-2.5 px-3 text-center font-mono text-emerald-400">${m.c}</td>
+                        <td class="py-2.5 px-3 text-center font-mono text-amber-400">${m.m}</td>
+                        <td class="py-2.5 px-3 text-center font-mono font-bold text-white">${total}/300</td>
+                        <td class="py-2.5 px-3 text-center font-mono text-emerald-400">${estPct}</td>
+                        <td class="py-2.5 px-2 text-center">
+                            <button onclick="deleteMockTest(${m.id})" class="text-slate-500 hover:text-rose-400"><i class="fa-solid fa-xmark"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            chart.innerHTML = state.mocks.map(m => {
+                const total = Math.max(0, m.p + m.c + m.m);
+                const heightPct = Math.min(100, Math.round((total / 300) * 100));
+                return `
+                    <div class="flex flex-col items-center gap-1.5 min-w-[70px] h-full justify-end">
+                        <span class="font-mono text-[11px] font-bold text-white">${total}</span>
+                        <div class="w-10 rounded-t-lg bg-gradient-to-t from-indigo-600 to-emerald-400 transition-all duration-500" style="height: ${Math.max(10, heightPct)}%"></div>
+                        <span class="text-[10px] text-slate-400 truncate max-w-[70px]" title="${m.name}">${m.date.slice(5)}</span>
+                    </div>
+                `;
+            }).join('');
+
+            const mList = document.getElementById('mistake-list');
+            mList.innerHTML = state.mistakes.map(err => `
+                <div class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono text-[10px]">${err.type}</span>
+                            <span class="text-xs font-bold text-white">${err.chapter}</span>
+                        </div>
+                        <button onclick="deleteMistakeLog(${err.id})" class="text-slate-500 hover:text-rose-400 text-xs">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-300"><strong class="text-emerald-400">Fix:</strong> ${err.fix}</p>
+                </div>
+            `).join('');
+        }
+
+        function addMockTest() {
+            const name = document.getElementById('mock-name').value.trim() || `Mock Test #${state.mocks.length + 1}`;
+            const date = document.getElementById('mock-date').value || "2026-11-22";
+            const p = parseInt(document.getElementById('mock-p').value) || 0;
+            const c = parseInt(document.getElementById('mock-c').value) || 0;
+            const m = parseInt(document.getElementById('mock-m').value) || 0;
+
+            state.mocks.push({ id: Date.now(), date, name, p, c, m });
+            document.getElementById('mock-name').value = '';
+            document.getElementById('mock-p').value = '';
+            document.getElementById('mock-c').value = '';
+            document.getElementById('mock-m').value = '';
+            saveState("Mock test score logged!");
+        }
+
+        function deleteMockTest(id) {
+            state.mocks = state.mocks.filter(m => m.id !== id);
+            saveState("Deleted mock test");
+        }
+
+        function addMistakeLog() {
+            const chapter = document.getElementById('err-chapter').value.trim();
+            const type = document.getElementById('err-type').value;
+            const fix = document.getElementById('err-fix').value.trim();
+            if (!chapter || !fix) return;
+
+            state.mistakes.unshift({ id: Date.now(), chapter, type, fix });
+            document.getElementById('err-chapter').value = '';
+            document.getElementById('err-fix').value = '';
+            saveState("Added mistake to error log!");
+        }
+
+        function deleteMistakeLog(id) {
+            state.mistakes = state.mistakes.filter(x => x.id !== id);
+            saveState("Removed mistake entry");
+        }
+
+        // =========================================================================
+        // 12. REAL MULTI-TAB .XLSX EXCEL WORKBOOK GENERATOR (WITH LIVE FORMULAS)
+        // =========================================================================
+        function exportFullExcelWorkbook() {
+            const wb = XLSX.utils.book_new();
+
+            // -----------------------------------------------------------------
+            // SHEET 1: EXECUTIVE DASHBOARD (WITH LIVE EXCEL FORMULAS)
+            // -----------------------------------------------------------------
+            const dashAoA = [
+                ["JEE MAIN + ADVANCED 2027 MASTER TRACKER (PW 1:30 PM - 8:00 PM BATCH)"],
+                ["Start Date: Saturday, Nov 7, 2026", "Target: JEE Main (Jan/Apr 2027) & JEE Advanced (May 2027)"],
+                [],
+                ["SUBJECT SUMMARY MATRIX", "Total Chapters", "PW Lectures Done", "Notes Done", "DPP/Module Done", "Main PYQs (5Y)", "Adv PYQs (10Y)", "Short Notes", "Avg Subject Completion %"],
+                [
+                    "Physics",
+                    30,
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!G2:G92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!H2:H92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!I2:I92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!J2:J92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!K2:K92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!L2:L92,TRUE)' },
+                    { f: 'ROUND(AVERAGEIF(PCM_Syllabus_Tracker!B2:B92,"Physics",PCM_Syllabus_Tracker!N2:N92),1)' }
+                ],
+                [
+                    "Chemistry",
+                    32,
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!G2:G92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!H2:H92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!I2:I92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!J2:J92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!K2:K92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!L2:L92,TRUE)' },
+                    { f: 'ROUND(AVERAGEIF(PCM_Syllabus_Tracker!B2:B92,"Chemistry",PCM_Syllabus_Tracker!N2:N92),1)' }
+                ],
+                [
+                    "Maths",
+                    29,
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!G2:G92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!H2:H92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!I2:I92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!J2:J92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!K2:K92,TRUE)' },
+                    { f: 'COUNTIFS(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!L2:L92,TRUE)' },
+                    { f: 'ROUND(AVERAGEIF(PCM_Syllabus_Tracker!B2:B92,"Maths",PCM_Syllabus_Tracker!N2:N92),1)' }
+                ],
+                [
+                    "TOTAL / OVERALL JEE READINESS",
+                    { f: 'SUM(B5:B7)' },
+                    { f: 'SUM(C5:C7)' },
+                    { f: 'SUM(D5:D7)' },
+                    { f: 'SUM(E5:E7)' },
+                    { f: 'SUM(F5:F7)' },
+                    { f: 'SUM(G5:G7)' },
+                    { f: 'SUM(H5:H7)' },
+                    { f: 'ROUND(AVERAGE(PCM_Syllabus_Tracker!N2:N92),1)' }
+                ],
+                [],
+                ["HOW TO USE IN GOOGLE SHEETS / EXCEL:"],
+                ["1. Open 'PCM_Syllabus_Tracker' tab. Columns G to L contain TRUE/FALSE checkboxes."],
+                ["2. In Google Sheets: Select cells G2:L92 -> Click Insert -> Checkbox for interactive tick-boxes."],
+                ["3. Every checkbox you tick automatically updates this Executive Dashboard & Chapter %!"]
+            ];
+            const wsDash = XLSX.utils.aoa_to_sheet(dashAoA);
+            wsDash['!cols'] = [{wch:32},{wch:15},{wch:18},{wch:15},{wch:18},{wch:16},{wch:16},{wch:15},{wch:24}];
+            XLSX.utils.book_append_sheet(wb, wsDash, "Executive_Dashboard");
+
+            // -----------------------------------------------------------------
+            // SHEET 2: COMPLETE 91-CHAPTER PCM SYLLABUS TRACKER
+            // -----------------------------------------------------------------
+            const sylHeader = [
+                "ID", "Subject", "Class", "Chapter Name", "Weightage Tier", "Expected Qs (Main+Adv)",
+                "PW Lecture Done", "Class Notes Done", "PW DPP/Module", "JEE Main PYQs (5Y)", "JEE Adv PYQs (10Y)", "Short Notes & Formula",
+                "Confidence", "Completion %", "Visual Progress Bar"
+            ];
+            const sylRows = state.chapters.map((ch, idx) => {
+                const r = idx + 2; // Excel row number (2 to 92)
+                return [
+                    ch.id,
+                    ch.sub,
+                    ch.cls,
+                    ch.name,
+                    ch.tier,
+                    `${ch.qMain}M + ${ch.qAdv}A`,
+                    ch.m[0],
+                    ch.m[1],
+                    ch.m[2],
+                    ch.m[3],
+                    ch.m[4],
+                    ch.m[5],
+                    ch.conf,
+                    { f: `ROUND((COUNTIF(G${r}:L${r},TRUE)/6)*100,1)` },
+                    { f: `REPT("█",COUNTIF(G${r}:L${r},TRUE))&REPT("░",6-COUNTIF(G${r}:L${r},TRUE))` }
+                ];
+            });
+            const wsSyl = XLSX.utils.aoa_to_sheet([sylHeader, ...sylRows]);
+            wsSyl['!cols'] = [
+                {wch:6},{wch:12},{wch:8},{wch:44},{wch:14},{wch:18},
+                {wch:15},{wch:15},{wch:15},{wch:17},{wch:17},{wch:18},
+                {wch:12},{wch:14},{wch:18}
+            ];
+            XLSX.utils.book_append_sheet(wb, wsSyl, "PCM_Syllabus_Tracker");
+
+            // -----------------------------------------------------------------
+            // SHEET 3: HIGH-WEIGHTAGE 80/20 PRIORITY LIST
+            // -----------------------------------------------------------------
+            const hwHeader = ["ID", "Subject", "Class", "High-Weightage Tier-1 Chapter Name", "Expected Main Qs", "Expected Adv Qs", "Target Completion Window", "Current Confidence"];
+            const hwRows = state.chapters.filter(c => c.tier === 'Tier 1').map(c => [
+                c.id, c.sub, c.cls, c.name, c.qMain, c.qAdv, "Nov 7 – Dec 31, 2026 (Phase 1 Priority)", c.conf
+            ]);
+            const wsHW = XLSX.utils.aoa_to_sheet([hwHeader, ...hwRows]);
+            wsHW['!cols'] = [{wch:6},{wch:12},{wch:8},{wch:45},{wch:16},{wch:16},{wch:34},{wch:16}];
+            XLSX.utils.book_append_sheet(wb, wsHW, "High_Weightage_80_20");
+
+            // -----------------------------------------------------------------
+            // SHEET 4: PW DAILY TIMETABLE (1:30 PM - 8:00 PM) & TO-DO LIST
+            // -----------------------------------------------------------------
+            const schedAoA = [
+                ["REALISTIC DAILY TIMETABLE AROUND PW COACHING (1:30 PM – 8:00 PM)"],
+                ["Time Slot", "Block Name", "Detailed Activity & Beginner Strategy", "Category", "Completed Today"],
+                ...state.routine.map(r => [r.time, r.slot, r.activity, r.tag, r.done]),
+                [],
+                ["DAILY ACTIONABLE TO-DO LIST"],
+                ["Task Description", "Subject / Tag", "Done"],
+                ...state.todos.map(t => [t.text, t.tag, t.done])
+            ];
+            const wsSched = XLSX.utils.aoa_to_sheet(schedAoA);
+            wsSched['!cols'] = [{wch:24},{wch:28},{wch:65},{wch:15},{wch:15}];
+            XLSX.utils.book_append_sheet(wb, wsSched, "PW_Daily_Plan_ToDo");
+
+            // -----------------------------------------------------------------
+            // SHEET 5: 28-WEEK CALENDAR ROADMAP & SPACED REVISION
+            // -----------------------------------------------------------------
+            const calHeader = ["Week #", "Dates (Nov 2026 – May 2027)", "Preparation Phase", "Physics Weekly Target", "Chemistry Weekly Target", "Maths Weekly Target", "Sunday Mock & 1-3-7-21 Revision", "Completed"];
+            const calRows = state.roadmap.map(rw => [
+                `Week ${rw.w}`, rw.dates, rw.phase, rw.p, rw.c, rw.m, rw.rev, rw.done
+            ]);
+            const wsCal = XLSX.utils.aoa_to_sheet([calHeader, ...calRows]);
+            wsCal['!cols'] = [{wch:10},{wch:24},{wch:26},{wch:32},{wch:32},{wch:32},{wch:36},{wch:12}];
+            XLSX.utils.book_append_sheet(wb, wsCal, "28_Week_Calendar");
+
+            // -----------------------------------------------------------------
+            // SHEET 6: MOCK TEST ANALYSIS & MISTAKE TRACKER
+            // -----------------------------------------------------------------
+            const mockHeader = ["Test Date", "Mock Test Name", "Physics (/100)", "Chemistry (/100)", "Maths (/100)", "Total Marks (/300)", "Percentage %"];
+            const mockRows = state.mocks.map((m, i) => {
+                const r = i + 2;
+                return [
+                    m.date, m.name, m.p, m.c, m.m,
+                    { f: `SUM(C${r}:E${r})` },
+                    { f: `ROUND((F${r}/300)*100,1)` }
+                ];
+            });
+            const errHeader = [[], ["MISTAKE LOG & NEGATIVE MARKING TRACKER"], ["Chapter Name", "Mistake Category", "Actionable Fix / Concept Note"]];
+            const errRows = state.mistakes.map(e => [e.chapter, e.type, e.fix]);
+
+            const wsMock = XLSX.utils.aoa_to_sheet([mockHeader, ...mockRows, ...errHeader, ...errRows]);
+            wsMock['!cols'] = [{wch:16},{wch:34},{wch:15},{wch:16},{wch:15},{wch:18},{wch:15}];
+            XLSX.utils.book_append_sheet(wb, wsMock, "Mock_Tests_Mistakes");
+
+            XLSX.writeFile(wb, "JEE_2027_PW_Master_Tracker.xlsx");
+            showToast("Downloaded JEE_2027_PW_Master_Tracker.xlsx!");
+        }
+
+        function openFormulaModal() {
+            document.getElementById('formula-modal').classList.remove('hidden');
+            document.getElementById('formula-modal').classList.add('flex');
+        }
+
+        function closeFormulaModal() {
+            document.getElementById('formula-modal').classList.add('hidden');
+            document.getElementById('formula-modal').classList.remove('flex');
+        }
+
+        function updateAllViews() {
+            updateDashboardMetrics();
+            renderSyllabusTable();
+            renderHighWeightageTab();
+            renderScheduleAndTodos();
+            renderRoadmapCalendar();
+            renderMocksAndMistakes();
+        }
+
+        window.onload = function () {
+            loadState();
+            updateCountdowns();
+            updateAllViews();
+        };
+    </script>
+</body>
+</html>
