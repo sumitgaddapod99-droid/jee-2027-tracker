@@ -27,7 +27,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y imagemagick
           mkdir -p assets
-          convert 7101.jpg -resize 1024x1024^ -gravity center -extent 1024x1024 assets/logo.png
+          convert IMG_a13a2f34-89fb-4da6-bd31-683fc460648a.jpg -resize 1024x1024^ -gravity center -extent 1024x1024 assets/logo.png
 
       - name: Install Capacitor & Generate Icons
         run: |
